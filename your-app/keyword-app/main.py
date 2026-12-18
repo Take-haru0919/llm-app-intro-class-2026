@@ -30,6 +30,39 @@ MODEL = os.getenv('OPENAI_MODEL', 'gpt-6-luna')
 # LLMに渡す資料の最大件数。
 TOP_K = 3
 
+# 言い換え辞書（左：アルバイトが入力しがちな言葉 / 右：マニュアル内の正式な言葉）
+SYNONYM_DICT = {
+    '片付け': '閉店業務',
+    '閉める': '閉店業務',
+    '閉店': '閉店業務',
+    '掃除': '清掃',
+    '休む': '欠勤',
+    '休み': '欠勤',
+    '遅れる': '遅刻',
+    '給料': '給与',
+    'バイト代': '給与',
+    '時給': '給与',
+    'お金': 'レジ締め',
+    '精算': 'レジ締め',
+    'ゴミ': '廃棄物',
+    'クレーム': '接客トラブル',
+    '苦情': '接客トラブル',
+    '服': '身だしなみ',
+    '髪': '身だしなみ',
+    'ネイル': '身だしなみ',
+}
+
+
+def get_suggestions(keywords, question=''):
+    """検索語の中に辞書に一致する言葉があれば、正式名称の候補リストを返す。"""
+    suggestions = []
+    for key, target in SYNONYM_DICT.items():
+        if (key in keywords or key in question) and target not in question:
+            if target not in suggestions:
+                suggestions.append(target)
+    return suggestions
+
+
 # ===== ここからアプリ =====
 
 
@@ -61,7 +94,7 @@ def load_documents(database):
 # 起動時にDBから資料と単語を読み込む。資料を直したら、init_db.py を実行してからサーバーを再起動する。
 documents = load_documents(DATABASE)
 
-app = FastAPI(title='キーワード検索アプリ')
+app = FastAPI(title='新人アルバイト 業務マニュアル検索')
 
 
 class Question(BaseModel):
@@ -106,6 +139,7 @@ def ask(request: Question):
 
     result['keywords'] = keywords
     result['sources'] = found
+    result['suggestions'] = get_suggestions(keywords, question)
     return result
 
 

@@ -3,9 +3,44 @@ const form = document.getElementById('question-form');
 const questionInput = document.getElementById('question');
 const button = document.getElementById('send-button');
 const statusText = document.getElementById('status');
+const suggestionBox = document.getElementById('suggestion-box');
 const answerArea = document.getElementById('answer');
 const keywordsArea = document.getElementById('keywords');
 const sourcesList = document.getElementById('sources');
+
+// 「もしかして」の検索ワード候補を表示する。
+function showSuggestions(suggestions) {
+  suggestionBox.replaceChildren(); // 前回の表示を消す
+  if (!suggestions || suggestions.length === 0) {
+    return;
+  }
+
+  const label = document.createElement('span');
+  label.textContent = 'もしかして： ';
+  suggestionBox.appendChild(label);
+
+  for (const word of suggestions) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = word;
+    btn.style.marginRight = '8px';
+    btn.style.textDecoration = 'underline';
+    btn.style.cursor = 'pointer';
+    btn.style.background = 'none';
+    btn.style.border = 'none';
+    btn.style.color = '#2563eb';
+    btn.style.fontSize = '1rem';
+    btn.style.fontWeight = 'bold';
+
+    // クリックしたら質問欄にその言葉を入れて自動再検索する
+    btn.addEventListener('click', () => {
+      questionInput.value = word + 'について教えて';
+      form.requestSubmit();
+    });
+
+    suggestionBox.appendChild(btn);
+  }
+}
 
 // LLMに渡した資料を一覧で表示する。
 function showSources(sources) {
@@ -42,6 +77,7 @@ async function askQuestion(event) {
   // 前回の結果を消し、ボタンを押せないようにする。
   button.disabled = true;
   statusText.textContent = '調べています…';
+  showSuggestions([]);
   answerArea.textContent = '';
   keywordsArea.textContent = '-';
   showSources([]);
@@ -68,6 +104,7 @@ async function askQuestion(event) {
     answerArea.textContent = data.answer;
     keywordsArea.textContent = data.keywords.join('、');
     showSources(data.sources);
+    showSuggestions(data.suggestions);
     statusText.textContent = '完了（入力' + data.input_tokens + 'トークン・出力' + data.output_tokens + 'トークン）';
   } catch (error) {
     statusText.textContent = error.message;
